@@ -42,3 +42,9 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #d4e3ef;border-radius
 .job small{display:block;color:#62768b;font-size:12px;margin-top:4px}.job .job-result{color:#33475c}
 .chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;background:#eef2f6;color:#4a5b6e}
 .chip.pending{background:#fff4dc;color:#8a5a00}.chip.running{background:#e2f0fc;color:#005fab}.chip.succeeded{background:#e3f6ea;color:#17703b}.chip.review{background:#fdecec;color:#a12b2b}
+
+.as-row{display:block;margin:4px 0 14px;font-weight:600}
+.as-row select,#coberturas select{display:block;width:100%;margin-top:6px}
+.cover{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e4ebf2;padding:12px 0}
+.cover:first-child{border-top:0}.cover small{display:block;color:#62768b;font-size:12px;margin-top:3px}
+.cover button{width:auto;margin:0;padding:8px 12px;font-size:13px}

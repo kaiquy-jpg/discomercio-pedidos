@@ -30,6 +30,7 @@ async function loadMe() {
     $('pc').className = 'pc ' + (me.online ? 'on' : 'off');
     $('pc').hidden = false;
     $('gestor').hidden = !me.manager;
+    setCovers(me.seller, me.covers || []);
   } catch {}
 }
 
@@ -160,6 +161,61 @@ $('pg-send').onclick = async () => {
   $('pg-send').disabled = true;
   try {const r = await api('pergunta', {request_id: pgRequest, texto}); pgRequest = crypto.randomUUID(); $('pg-text').value = ''; count(); track(r.job_id);}
   catch (e) {err(e.message);} finally {$('pg-send').disabled = false;}
+};
+
+// ---------- Cobertura de férias: "Pedido de" ----------
+function setCovers(seller, covers) {
+  for (const k of ['price', 'split']) {
+    const sel = $('as-' + k);
+    sel.replaceChildren(new Option('Meus pedidos (' + (seller || 'eu') + ')', ''));
+    for (const c of covers) sel.append(new Option(c.titular + ' · cobertura até ' + br(c.fim), c.titular));
+    $('as-' + k + '-row').hidden = !covers.length;
+  }
+}
+window.titular = k => $('as-' + k)?.value || '';
+$('as-split').onchange = () => $('split-order').dispatchEvent(new Event('input'));
+
+// ---------- Gestor: coberturas ----------
+let cvRequest = 0;
+async function loadCovers() {
+  const box = $('cv-list'), token = ++cvRequest;
+  box.textContent = 'Carregando…';
+  try {
+    const r = await api('cover_admin', {op: 'list'});
+    if (token !== cvRequest) return;
+    for (const id of ['cv-tit', 'cv-sub']) {
+      const sel = $(id), keep = sel.value;
+      sel.replaceChildren(new Option('Escolha…', ''));
+      for (const u of r.users) sel.append(new Option(u.seller, id === 'cv-tit' ? u.seller : u.id));
+      sel.value = keep;
+    }
+    box.replaceChildren();
+    if (!r.covers.length) box.textContent = 'Nenhuma cobertura ativa ou agendada.';
+    for (const c of r.covers) {
+      const row = el('div', undefined, 'cover'), info = el('span');
+      info.append(el('b', c.substituto + ' cobre ' + c.titular), el('small', br(c.inicio) + ' a ' + br(c.fim) + (c.ativa ? ' · ativa agora' : ' · agendada')));
+      const end = el('button', 'Encerrar', 'secondary'); end.type = 'button';
+      end.onclick = async () => {
+        const msg = 'Encerrar a cobertura de ' + c.substituto + ' para os pedidos de ' + c.titular + '?';
+        if (!(tg?.showConfirm ? await new Promise(r => tg.showConfirm(msg, r)) : confirm(msg))) return;
+        end.disabled = true;
+        try {await api('cover_admin', {op: 'revoke', id: c.id}); loadCovers();} catch (e) {err(e.message); end.disabled = false;}
+      };
+      row.append(info, end); box.append(row);
+    }
+  } catch (e) {box.replaceChildren(el('p', e.message, 'error'));}
+}
+$('go-coberturas').onclick = () => {
+  const t = new Date(); $('cv-ini').value = iso(t); $('cv-fim').value = iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 30));
+  show('coberturas'); loadCovers();
+};
+$('cv-save').onclick = async () => {
+  const titular = $('cv-tit').value, substituto = $('cv-sub').value, inicio = $('cv-ini').value, fim = $('cv-fim').value;
+  if (!titular || !substituto || !inicio || !fim) {err('Escolha o titular, o substituto e as datas.'); return;}
+  if ($('cv-sub').selectedOptions[0].text === titular) {err('O substituto precisa ser outro vendedor.'); return;}
+  $('cv-save').disabled = true;
+  try {await api('cover_admin', {op: 'save', titular, substituto, inicio, fim}); $('cv-tit').value = ''; $('cv-sub').value = ''; loadCovers();}
+  catch (e) {err(e.message);} finally {$('cv-save').disabled = false;}
 };
 
 if (tg?.initData) loadMe();
