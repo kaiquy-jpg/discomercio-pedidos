@@ -46,6 +46,7 @@ async function track(id) {
     try {
       const {job} = await api('job_status', {job_id: id});
       failures = 0;
+      if (job.next) {id = job.next; continue;}
       render(job);
       if (!['pending', 'running'].includes(job.status)) return;
     } catch (e) {
@@ -167,7 +168,7 @@ $('pg-send').onclick = async () => {
 function setCovers(seller, covers) {
   for (const k of ['price', 'split']) {
     const sel = $('as-' + k);
-    sel.replaceChildren(new Option('Meus pedidos (' + (seller || 'eu') + ')', ''));
+    sel.replaceChildren(...(covers.length ? [new Option('Escolha de quem é o pedido…', '?')] : []), new Option('Meu (' + (seller || 'eu') + ')', ''));
     for (const c of covers) sel.append(new Option(c.titular + ' · cobertura até ' + br(c.fim), c.titular));
     $('as-' + k + '-row').hidden = !covers.length;
   }
